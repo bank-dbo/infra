@@ -1,0 +1,147 @@
+
+services:
+
+  # ==========================================
+  # POSTGRESQL
+  # ==========================================
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: bank-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      CUSTOMER_PROFILE_DB_PASSWORD: ${CUSTOMER_PROFILE_DB_PASSWORD}
+      ACCOUNT_BALANCE_DB_PASSWORD: ${ACCOUNT_BALANCE_DB_PASSWORD}
+      TRANSACTION_HISTORY_DB_PASSWORD: ${TRANSACTION_HISTORY_DB_PASSWORD}
+      LIMITS_DB_PASSWORD: ${LIMITS_DB_PASSWORD}
+      CREDIT_DB_PASSWORD: ${CREDIT_DB_PASSWORD}
+      AUTHORIZATION_DB_PASSWORD: ${AUTHORIZATION_DB_PASSWORD}
+      POSTGRES_DB: postgres
+      TZ: Europe/Moscow
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - bank-network
+
+
+  # ==========================================
+  # REDIS
+  # ==========================================
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: bank-redis
+    restart: unless-stopped
+
+    environment:
+      REDIS_ADMIN_PASSWORD: ${REDIS_ADMIN_PASSWORD}
+      PROFILE_REDIS_PASSWORD: ${PROFILE_REDIS_PASSWORD}
+      BALANCE_REDIS_PASSWORD: ${BALANCE_REDIS_PASSWORD}
+      HISTORY_REDIS_PASSWORD: ${HISTORY_REDIS_PASSWORD}
+      LIMITS_REDIS_PASSWORD: ${LIMITS_REDIS_PASSWORD}
+
+    entrypoint: ["/bin/sh", "/usr/local/bin/redis-entrypoint.sh"]
+
+    ports:
+      - "6379:6379"
+
+    volumes:
+      - redis_data:/data
+      - ./infrastructure/redis/entrypoint.sh:/usr/local/bin/redis-entrypoint.sh:ro
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'redis-cli --user admin --pass "$${REDIS_ADMIN_PASSWORD}" ping | grep -q PONG'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+    networks:
+      - bank-network
+
+
+  # ==========================================
+  # KAFKA (KRaft)
+  # ==========================================
+
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: bank-kafka
+    restart: unless-stopped
+
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+
+    ports:
+      - "29092:29092"
+
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+    networks:
+      - bank-network
+
+
+# ==========================================
+# VOLUMES
+# ==========================================
+
+volumes:
+  postgres_data:
+  redis_data:
+  kafka_data:
+
+
+# ==========================================
+# NETWORK
+# ==========================================
+
+networks:
+  bank-network:
+    name: bank-network
+    driver: bridge
