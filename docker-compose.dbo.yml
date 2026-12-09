@@ -1,0 +1,174 @@
+name: infra
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bank-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      CUSTOMER_PROFILE_DB_PASSWORD: ${CUSTOMER_PROFILE_DB_PASSWORD:?Set CUSTOMER_PROFILE_DB_PASSWORD in .env}
+      ACCOUNT_BALANCE_DB_PASSWORD: ${ACCOUNT_BALANCE_DB_PASSWORD:?Set ACCOUNT_BALANCE_DB_PASSWORD in .env}
+      TRANSACTION_HISTORY_DB_PASSWORD: ${TRANSACTION_HISTORY_DB_PASSWORD:?Set TRANSACTION_HISTORY_DB_PASSWORD in .env}
+      LIMITS_DB_PASSWORD: ${LIMITS_DB_PASSWORD:?Set LIMITS_DB_PASSWORD in .env}
+      CREDIT_DB_PASSWORD: ${CREDIT_DB_PASSWORD:?Set CREDIT_DB_PASSWORD in .env}
+      AUTHORIZATION_DB_PASSWORD: ${AUTHORIZATION_DB_PASSWORD:?Set AUTHORIZATION_DB_PASSWORD in .env}
+      TZ: Europe/Moscow
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [bank-network]
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: bank-redis
+    restart: unless-stopped
+    environment:
+      REDIS_ADMIN_PASSWORD: ${REDIS_ADMIN_PASSWORD:?Set REDIS_ADMIN_PASSWORD in .env}
+      PROFILE_REDIS_PASSWORD: ${PROFILE_REDIS_PASSWORD:?Set PROFILE_REDIS_PASSWORD in .env}
+      BALANCE_REDIS_PASSWORD: ${BALANCE_REDIS_PASSWORD:?Set BALANCE_REDIS_PASSWORD in .env}
+      HISTORY_REDIS_PASSWORD: ${HISTORY_REDIS_PASSWORD:?Set HISTORY_REDIS_PASSWORD in .env}
+      LIMITS_REDIS_PASSWORD: ${LIMITS_REDIS_PASSWORD:?Set LIMITS_REDIS_PASSWORD in .env}
+    entrypoint: ["/bin/sh", "/usr/local/bin/redis-entrypoint.sh"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./infrastructure/redis/entrypoint.sh:/usr/local/bin/redis-entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --user admin --pass \\"$$REDIS_ADMIN_PASSWORD\\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [bank-network]
+
+  kafka:
+    image: apache/kafka:3.9.1
+    container_name: bank-kafka
+    restart: unless-stopped
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+    ports:
+      - "29092:29092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+      - kafka_secrets:/etc/kafka/secrets
+      - kafka_shared_config:/mnt/shared/config
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    networks: [bank-network]
+
+  authorization-server:
+    build:
+      context: https://github.com/bank-dbo/authorization-server.git#main
+    container_name: authorization-server
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      AUTHORIZATION_DB_URL: jdbc:postgresql://postgres:5432/authorization_db
+      AUTHORIZATION_DB_USERNAME: authorization_user
+      AUTHORIZATION_DB_PASSWORD: ${AUTHORIZATION_DB_PASSWORD:?Set AUTHORIZATION_DB_PASSWORD in .env}
+      AUTHORIZATION_SERVER_ISSUER_URI: http://authorization-server:9000
+      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt/private-next-pkcs8.pem
+      JWT_PUBLIC_KEY_PATHS: /run/secrets/jwt/public.pem,/run/secrets/jwt/public-next.pem
+      BANK_WEB_CLIENT_REDIRECT_URIS: http://127.0.0.1:8080/login/oauth2/code/bank-web-client,https://oauth.pstmn.io/v1/callback
+    ports:
+      - "9000:9000"
+    volumes:
+      - ./secrets/jwt:/run/secrets/jwt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [bank-network]
+
+  customer-profile-service:
+    build:
+      context: https://github.com/bank-dbo/customer-profile-service.git#main
+    container_name: customer-profile-service
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/customer_profile_db
+      SPRING_DATASOURCE_USERNAME: customer_profile_user
+      CUSTOMER_PROFILE_DB_PASSWORD: ${CUSTOMER_PROFILE_DB_PASSWORD:?Set CUSTOMER_PROFILE_DB_PASSWORD in .env}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://authorization-server:9000
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      PROFILE_REDIS_PASSWORD: ${PROFILE_REDIS_PASSWORD:?Set PROFILE_REDIS_PASSWORD in .env}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      PROFILE_OTP_HMAC_SECRET: ${PROFILE_OTP_HMAC_SECRET:?Set PROFILE_OTP_HMAC_SECRET in .env}
+    ports:
+      - "8281:8281"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      authorization-server:
+        condition: service_started
+    networks: [bank-network]
+
+  api-gateway:
+    build:
+      context: https://github.com/bank-dbo/api-gateway.git#main
+    container_name: api-gateway
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      CUSTOMER_PROFILE_SERVICE_URL: http://customer-profile-service:8281
+      AUTHORIZATION_SERVER_ISSUER_URI: http://authorization-server:9000
+      JWT_AUDIENCE: bank-api
+    ports:
+      - "8080:8080"
+    depends_on:
+      - authorization-server
+      - customer-profile-service
+    networks: [bank-network]
+
+volumes:
+  postgres_data:
+    external: true
+    name: infra_postgres_data
+  redis_data:
+    external: true
+    name: infra_redis_data
+  kafka_data:
+    external: true
+    name: infra_kafka_data
+  kafka_secrets:
+    external: true
+    name: 18c0cc8fd230eab4ea99b596caff18e1cbf40e1bd2a3afa2073e4e83c4942f13
+  kafka_shared_config:
+    external: true
+    name: 0731f5021406c57581ae254a4200eefec34bb85df521ce82d11be2c7c36a2614
+
+networks:
+  bank-network:
+    name: bank-network
+    driver: bridge
