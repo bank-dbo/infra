@@ -32,6 +32,23 @@ services:
     networks:
       - bank-network
 
+  tempo:
+    image: grafana/tempo:3.1.1
+    container_name: observability-tempo
+    restart: unless-stopped
+    command:
+      - -target=all
+      - -config.file=/etc/tempo.yaml
+    ports:
+      - "127.0.0.1:3200:3200"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./observability/tempo/tempo.yml:/etc/tempo.yaml:ro
+      - tempo_data:/var/tempo
+    networks:
+      - bank-network
+
   grafana:
     image: grafana/grafana:13.4.0
     container_name: observability-grafana
@@ -50,6 +67,7 @@ services:
     depends_on:
       - prometheus
       - loki
+      - tempo
     networks:
       - bank-network
 
@@ -83,6 +101,8 @@ volumes:
     name: infra_observability_grafana_data
   alloy_data:
     name: infra_observability_alloy_data
+  tempo_data:
+    name: infra_observability_tempo_data
 
 networks:
   bank-network:
