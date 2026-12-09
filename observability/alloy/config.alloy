@@ -38,16 +38,17 @@ loki.source.docker "local" {
   labels        = {
     environment = "local",
   }
-  forward_to = [loki.process.docker_logs.receiver]
+  forward_to = [loki.relabel.filter_observability.receiver]
 }
 
-loki.process "docker_logs" {
-  stage.drop {
-    source     = "container"
-    expression = "^(observability-alloy|observability-grafana|observability-loki|observability-prometheus)$"
-  }
-
+loki.relabel "filter_observability" {
   forward_to = [loki.write.local.receiver]
+
+  rule {
+    action        = "drop"
+    source_labels = ["container"]
+    regex         = "^(observability-alloy|observability-grafana|observability-loki|observability-prometheus)$"
+  }
 }
 
 loki.write "local" {
