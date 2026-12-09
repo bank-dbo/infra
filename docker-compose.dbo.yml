@@ -143,7 +143,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       CUSTOMER_PROFILE_SERVICE_URL: http://customer-profile-service:8281
-      AUTHORIZATION_SERVER_ISSUER_URI: http://authorization-server:9000
+      AUTHORIZATION_SERVER_ISSUER_URI: http://localhost:9000
       JWT_AUDIENCE: bank-api
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://authorization-server:9000/oauth2/jwks
     ports:
