@@ -17,3 +17,23 @@ scrape_configs:
         labels:
           application: customer-profile-service
           environment: local
+
+  - job_name: authorization-server
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - authorization-server:9001
+        labels:
+          application: authorization-server
+          environment: local
+
+  - job_name: api-gateway
+    metrics_path: /actuator/prometheus
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - api-gateway:8081
+        labels:
+          application: api-gateway
+          environment: local
