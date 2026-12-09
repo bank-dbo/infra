@@ -7,6 +7,7 @@ The observability stack is intentionally separate from `docker-compose.dbo.yml`.
 - Prometheus — scrapes application metrics.
 - Grafana — dashboards and exploration UI.
 - Loki — log storage (7-day retention for this local setup).
+- Tempo — distributed trace storage with OTLP gRPC/HTTP ingestion.
 - Grafana Alloy — discovers Docker containers and ships their logs to Loki.
 
 ## Prerequisites
@@ -36,8 +37,11 @@ docker compose -f .\docker-compose.observability.yml up -d
 - Prometheus: http://localhost:9090
 - Loki readiness: http://localhost:3100/ready
 - Alloy UI: http://localhost:12345
+- Tempo query API: http://localhost:3200
+- Tempo OTLP gRPC: localhost:4317
+- Tempo OTLP HTTP: http://localhost:4318
 
-Grafana uses the `admin` username and the password from `GRAFANA_ADMIN_PASSWORD`. Prometheus and Loki are provisioned as Grafana data sources automatically.
+Grafana uses the `admin` username and the password from `GRAFANA_ADMIN_PASSWORD`. Prometheus, Loki, and Tempo are provisioned as Grafana data sources automatically.
 
 ## Metrics
 
@@ -45,7 +49,11 @@ Initially, Prometheus scrapes `customer-profile-service:8281/actuator/prometheus
 
 ## Data
 
-The stack uses its own named volumes prefixed with `infra_observability_`. It does not mount or modify PostgreSQL, Redis, or Kafka data volumes.
+The stack uses its own named volumes prefixed with `infra_observability_`, including `infra_observability_tempo_data`. It does not mount or modify PostgreSQL, Redis, or Kafka data volumes.
+
+## Tracing
+
+Tempo accepts OTLP traces over gRPC (`localhost:4317`) and HTTP (`http://localhost:4318`). Containers on `bank-network` should send traces to `tempo:4317` or `http://tempo:4318`. Application instrumentation is configured separately in each service.
 
 ## Security note
 
