@@ -18,6 +18,38 @@ services:
     networks:
       - bank-network
 
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.18.1
+    container_name: observability-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: postgres:5432/postgres?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_ADMIN_USER:-admin}
+      DATA_SOURCE_PASS: ${POSTGRES_ADMIN_PASSWORD:?Set POSTGRES_ADMIN_PASSWORD in .env}
+    networks:
+      - bank-network
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.80.2
+    container_name: observability-redis-exporter
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+      REDIS_USER: admin
+      REDIS_PASSWORD: ${REDIS_ADMIN_PASSWORD:?Set REDIS_ADMIN_PASSWORD in .env}
+    networks:
+      - bank-network
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.9.0
+    container_name: observability-kafka-exporter
+    restart: unless-stopped
+    command:
+      - --kafka.server=kafka:9092
+    networks:
+      - bank-network
+
   loki:
     image: grafana/loki:3.7.0
     container_name: observability-loki
