@@ -1,0 +1,105 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: dbo-service-health
+    folder: DBO Alerts
+    interval: 1m
+    rules:
+      - uid: dbo_service_down
+        title: DBO service is down
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: up{job=~"api-gateway|authorization-server|customer-profile-service"} == 0
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 1m
+        noDataState: NoData
+        execErrState: Error
+        labels:
+          severity: critical
+          team: dbo
+        annotations:
+          summary: 'Service {{ $labels.job }} is unavailable'
+          description: 'Prometheus cannot scrape {{ $labels.job }}. Check the service and its /actuator/prometheus endpoint.'
+
+      - uid: dbo_http_5xx_ratio
+        title: DBO HTTP 5xx error ratio is high
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: |
+                (
+                  sum by (job) (rate(http_server_requests_seconds_count{job=~"api-gateway|authorization-server|customer-profile-service",status=~"5.."}[5m]))
+                  /
+                  clamp_min(sum by (job) (rate(http_server_requests_seconds_count{job=~"api-gateway|authorization-server|customer-profile-service"}[5m])), 0.1)
+                ) > 0.05
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 5m
+        noDataState: NoData
+        execErrState: Error
+        labels:
+          severity: warning
+          team: dbo
+        annotations:
+          summary: 'High HTTP 5xx ratio in {{ $labels.job }}'
+          description: 'More than 5% of HTTP requests returned 5xx responses over the last 5 minutes.'
+
+      - uid: dbo_http_p95_latency
+        title: DBO HTTP p95 latency is high
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: |
+                histogram_quantile(
+                  0.95,
+                  sum by (job, le) (
+                    rate(http_server_requests_seconds_bucket{job=~"api-gateway|authorization-server|customer-profile-service"}[5m])
+                  )
+                ) > 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 5m
+        noDataState: NoData
+        execErrState: Error
+        labels:
+          severity: warning
+          team: dbo
+        annotations:
+          summary: 'High HTTP p95 latency in {{ $labels.job }}'
+          description: 'The p95 HTTP response latency has exceeded 1 second for 5 minutes.'
