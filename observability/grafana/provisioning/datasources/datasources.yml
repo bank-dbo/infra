@@ -36,7 +36,7 @@ datasources:
         tags:
           - key: service.name
             value: service_name
-        filterByTraceID: false
-        filterBySpanID: false
+        filterByTraceID: true
+        filterBySpanID: true
         customQuery: false
     editable: false
