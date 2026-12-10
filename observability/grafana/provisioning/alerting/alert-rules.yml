@@ -89,7 +89,7 @@ groups:
                   sum by (job, le) (
                     rate(http_server_requests_seconds_bucket{job=~"api-gateway|authorization-server|customer-profile-service"}[5m])
                   )
-                ) > 1
+                ) > bool 1
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
