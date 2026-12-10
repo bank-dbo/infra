@@ -97,6 +97,7 @@ services:
       JWT_PRIVATE_KEY_PATH: /run/secrets/jwt/private-next-pkcs8.pem
       JWT_PUBLIC_KEY_PATHS: /run/secrets/jwt/public.pem,/run/secrets/jwt/public-next.pem
       BANK_WEB_CLIENT_REDIRECT_URIS: http://127.0.0.1:8080/login/oauth2/code/bank-web-client,https://oauth.pstmn.io/v1/callback
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://tempo:4318/v1/traces
     ports:
       - "9000:9000"
     volumes:
