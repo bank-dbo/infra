@@ -39,5 +39,5 @@ datasources:
         filterByTraceID: false
         filterBySpanID: false
         customQuery: true
-        query: '{${__tags}} | logfmt | trace_id="${__trace.traceId}" | span_id="${__span.spanId}"'
+        query: '{${__tags}} | logfmt | trace_id="${__span.traceId}" | span_id="${__span.spanId}"'
     editable: false
