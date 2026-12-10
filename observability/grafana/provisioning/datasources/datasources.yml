@@ -39,5 +39,5 @@ datasources:
         filterByTraceID: false
         filterBySpanID: false
         customQuery: true
-        query: '{service_name=~".+"} | logfmt | trace_id=`${__trace.traceId}`'
+        query: '{service_name=~".+"} | logfmt | trace_id=`$${__span.traceId}`'
     editable: false
