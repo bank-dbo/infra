@@ -103,3 +103,93 @@ groups:
         annotations:
           summary: 'High HTTP p95 latency in {{ $labels.job }}'
           description: 'The p95 HTTP response latency has exceeded 1 second for 5 minutes.'
+
+      - uid: dbo_postgres_unavailable
+        title: DBO PostgreSQL is unavailable
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: up{job="postgres"} < 1 or pg_up < 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          team: dbo
+          component: postgresql
+        annotations:
+          summary: 'DBO PostgreSQL is unavailable'
+          description: 'PostgreSQL is not responding to its exporter, or Prometheus cannot scrape the PostgreSQL exporter. Check bank-postgres and observability-postgres-exporter.'
+
+      - uid: dbo_redis_unavailable
+        title: DBO Redis is unavailable
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: up{job="redis"} < 1 or redis_up < 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          team: dbo
+          component: redis
+        annotations:
+          summary: 'DBO Redis is unavailable'
+          description: 'Redis is not responding to its exporter, or Prometheus cannot scrape the Redis exporter. Check bank-redis and observability-redis-exporter.'
+
+      - uid: dbo_kafka_unavailable
+        title: DBO Kafka is unavailable
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: up{job="kafka"} < 1 or kafka_brokers < 1
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          team: dbo
+          component: kafka
+        annotations:
+          summary: 'DBO Kafka is unavailable'
+          description: 'No Kafka brokers are available, or Prometheus cannot scrape the Kafka exporter. Check bank-kafka and observability-kafka-exporter.'
