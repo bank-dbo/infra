@@ -20,13 +20,13 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: up{job=~"api-gateway|authorization-server|customer-profile-service"} == bool 0
+              expr: up{job=~"api-gateway|authorization-server|customer-profile-service"} < 1
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
               refId: A
         for: 1m
-        noDataState: NoData
+        noDataState: OK
         execErrState: Error
         labels:
           severity: critical
