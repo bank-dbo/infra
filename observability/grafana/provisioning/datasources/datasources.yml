@@ -36,7 +36,8 @@ datasources:
         tags:
           - key: service.name
             value: service_name
-        filterByTraceID: true
-        filterBySpanID: true
-        customQuery: false
+        filterByTraceID: false
+        filterBySpanID: false
+        customQuery: true
+        query: '{${__tags}} | logfmt | trace_id="${__trace.traceId}" | span_id="${__span.spanId}"'
     editable: false
