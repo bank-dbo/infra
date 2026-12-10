@@ -18,6 +18,8 @@ Add the following variable to the root `.env` file (the same file used by the DB
 
 ```dotenv
 GRAFANA_ADMIN_PASSWORD=replace-with-a-strong-local-password
+TELEGRAM_BOT_TOKEN=replace-with-your-telegram-bot-token
+TELEGRAM_CHAT_ID=replace-with-your-telegram-chat-id
 ```
 
 Do not commit the real `.env` file.
@@ -42,6 +44,8 @@ docker compose -f .\docker-compose.observability.yml up -d
 - Tempo OTLP HTTP: http://localhost:4318
 
 Grafana uses the `admin` username and the password from `GRAFANA_ADMIN_PASSWORD`. Prometheus, Loki, and Tempo are provisioned as Grafana data sources automatically.
+
+Grafana Alerting is provisioned from `observability/grafana/provisioning/alerting`. Telegram credentials are passed to the Grafana container from the local `.env` file and are not stored in Git. Initial rules cover service availability, HTTP 5xx ratio, and HTTP p95 latency. The notification policy routes alerts to the Telegram contact point.
 
 ## Metrics
 
