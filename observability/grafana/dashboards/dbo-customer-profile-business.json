@@ -1075,6 +1075,109 @@
         "colorMode": "value",
         "graphMode": "none"
       }
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "ABS Master Data Processing Rate",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 60
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(dbo_customer_master_data_events_processed_total[5m]))",
+          "legendFormat": "processed/s"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(dbo_customer_master_data_events_duplicate_total[5m]))",
+          "legendFormat": "duplicate/s"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(dbo_customer_master_data_events_processing_failed_total[5m]))",
+          "legendFormat": "failed/s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "DLT Replay Rate",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 68
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(dbo_customer_dlt_events_registered_total[5m]))",
+          "legendFormat": "registered/s"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(dbo_customer_dlt_replay_requested_total[5m]))",
+          "legendFormat": "replay requested/s"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(dbo_customer_dlt_replay_published_total[5m]))",
+          "legendFormat": "replay published/s"
+        },
+        {
+          "refId": "D",
+          "expr": "sum(rate(dbo_customer_dlt_replay_publish_failed_total[5m]))",
+          "legendFormat": "replay failed/s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     }
   ]
 }
