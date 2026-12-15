@@ -83,21 +83,6 @@ services:
       retries: 10
     networks: [bank-network]
 
-  kafka-topic-init:
-    image: apache/kafka:3.9.1
-    container_name: bank-kafka-topic-init
-    restart: "no"
-    entrypoint: ["/bin/bash", "/opt/kafka-init/init-topics.sh"]
-    environment:
-      KAFKA_BOOTSTRAP_SERVER: kafka:9092
-      KAFKA_TOPIC_PARTITIONS: 3
-      KAFKA_TOPIC_REPLICATION_FACTOR: 1
-    volumes:
-      - ./infrastructure/kafka/init-topics.sh:/opt/kafka-init/init-topics.sh:ro
-    depends_on:
-      kafka:
-        condition: service_healthy
-    networks: [bank-network]
 
   authorization-server:
     build:
