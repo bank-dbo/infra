@@ -5,6 +5,7 @@ BOOTSTRAP_SERVER="${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
 PARTITIONS="${KAFKA_TOPIC_PARTITIONS:-3}"
 REPLICATION_FACTOR="${KAFKA_TOPIC_REPLICATION_FACTOR:-1}"
 SNAPSHOT_RETENTION_MS="${ACCOUNT_STATE_SNAPSHOT_RETENTION_MS:-604800000}"
+DLT_RETENTION_MS="${CUSTOMER_PROFILE_DLT_RETENTION_MS:-2592000000}"
 
 create_topic() {
   topic="$1"
@@ -34,25 +35,14 @@ create_topic() {
   fi
 }
 
-create_topic "customer-master-events"
-create_topic "customer-master-events-retry-1000"
-create_topic "customer-master-events-retry-2000"
-create_topic "customer-master-events-retry-4000"
-create_topic "customer-master-events-dlt"
-create_topic "customer-master-events-deserialization-dlt"
-create_topic "profile-events"
 
-create_topic "account-state-updates"
-create_topic "account-state-updates.DLT"
-create_topic "account-state-snapshot-requests"
-create_topic "account-state-snapshot-data"
-create_topic "account-state-snapshot-control"
+configure_topic_retention() {
+  topic="$1"
+  retention_ms="$2"
 
-/opt/kafka/bin/kafka-configs.sh \
-  --bootstrap-server "$BOOTSTRAP_SERVER" \
-  --entity-type topics \
-  --entity-name "account-state-snapshot-data" \
-  --alter \
-  --add-config "cleanup.policy=delete,retention.ms=$SNAPSHOT_RETENTION_MS"
+  configure_topic_retention "customer-master-events-dlt" "$DLT_RETENTION_MS"
+configure_topic_retention "customer-master-events-deserialization-dlt" "$DLT_RETENTION_MS"
+
+configure_topic_retention "account-state-snapshot-data" "$SNAPSHOT_RETENTION_MS"
 
 echo "Kafka application topics are ready."
