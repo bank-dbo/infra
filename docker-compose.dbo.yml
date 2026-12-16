@@ -83,7 +83,6 @@ services:
       retries: 10
     networks: [bank-network]
 
-
   authorization-server:
     build:
       context: https://github.com/bank-dbo/authorization-server.git#main
@@ -131,6 +130,30 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      authorization-server:
+        condition: service_started
+    networks: [bank-network]
+
+  account-balance-service:
+    build:
+      context: https://github.com/bank-dbo/account-balance-service.git#main
+    container_name: account-balance-service
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/account_balance_db
+      SPRING_DATASOURCE_USERNAME: account_balance_user
+      ACCOUNT_BALANCE_DB_PASSWORD: ${ACCOUNT_BALANCE_DB_PASSWORD:?Set ACCOUNT_BALANCE_DB_PASSWORD in .env}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:9000
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://authorization-server:9000/oauth2/jwks
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://tempo:4318/v1/traces
+    ports:
+      - "8282:8282"
+    depends_on:
+      postgres:
         condition: service_healthy
       kafka:
         condition: service_healthy
