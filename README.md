@@ -10,7 +10,7 @@ Infrastructure for the Digital Banking project.
 
 Account Balance Service is available on port `8282`. It connects to the `account_balance_db` PostgreSQL database, Kafka at `kafka:9092`, and the Authorization Server JWKS endpoint.
 
-The `kafka-topic-init` one-shot Compose service creates the Kafka topics for Customer Profile Service and Account Balance Service after Kafka becomes healthy. It is idempotent, validates the partition count and replication factor of existing topics, and must complete successfully before either service starts. The Account Balance snapshot data topic is configured with `cleanup.policy=delete` and `retention.ms=604800000` (7 days). Topic creation settings are maintained in `infrastructure/kafka/init-topics.sh`.
+The `kafka-topic-init` one-shot Compose service creates the Kafka topics for Customer Profile Service and Account Balance Service after Kafka becomes healthy. It is idempotent, validates the partition count and replication factor of existing topics, and must complete successfully before either service starts. Customer Profile business and deserialization DLT topics use `cleanup.policy=delete` and `retention.ms=2592000000` (30 days). The Account Balance snapshot data topic uses `cleanup.policy=delete` and `retention.ms=604800000` (7 days). Other application topics use the broker default retention of 7 days unless explicitly configured otherwise. Topic creation and retention settings are maintained in `infrastructure/kafka/init-topics.sh`.
 
 Required topics for Customer Profile Service:
 
