@@ -16,6 +16,22 @@ create_topic() {
     --topic "$topic" \
     --partitions "$PARTITIONS" \
     --replication-factor "$REPLICATION_FACTOR"
+
+  description=$(/opt/kafka/bin/kafka-topics.sh \
+    --bootstrap-server "$BOOTSTRAP_SERVER" \
+    --describe \
+    --topic "$topic")
+  printf '%s\\n' "$description"
+
+  if ! printf '%s\\n' "$description" | grep -Eq "PartitionCount: $PARTITIONS([[:space:]]|$)"; then
+    echo "Topic $topic has an unexpected partition count; expected $PARTITIONS." >&2
+    exit 1
+  fi
+
+  if ! printf '%s\\n' "$description" | grep -Eq "ReplicationFactor: $REPLICATION_FACTOR([[:space:]]|$)"; then
+    echo "Topic $topic has an unexpected replication factor; expected $REPLICATION_FACTOR." >&2
+    exit 1
+  fi
 }
 
 create_topic "account-state-updates"
