@@ -10,7 +10,9 @@ Infrastructure for the Digital Banking project.
 
 Account Balance Service is available on port `8282`. It connects to the `account_balance_db` PostgreSQL database, Kafka at `kafka:9092`, and the Authorization Server JWKS endpoint.
 
-The Kafka topics used by Account Balance Service must be provisioned before the service starts; the Compose stack does not create application topics automatically. Required topics:
+The `kafka-topic-init` one-shot Compose service creates the Account Balance Service topics after Kafka becomes healthy. It is idempotent and must complete successfully before Account Balance Service starts. The snapshot data topic is configured with `cleanup.policy=delete` and `retention.ms=604800000` (7 days). Topic creation settings are maintained in `infrastructure/kafka/init-topics.sh`.
+
+Required topics:
 
 - `account-state-updates` — live ABS events; three partitions.
 - `account-state-updates.DLT` — DLT; same partition count as the live topic (three).
