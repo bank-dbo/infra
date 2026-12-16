@@ -137,6 +137,23 @@ services:
         condition: service_started
     networks: [bank-network]
 
+  kafka-topic-init:
+    image: apache/kafka:3.9.1
+    container_name: bank-kafka-topic-init
+    restart: "no"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KAFKA_TOPIC_PARTITIONS: 3
+      KAFKA_TOPIC_REPLICATION_FACTOR: 1
+      ACCOUNT_STATE_SNAPSHOT_RETENTION_MS: 604800000
+    volumes:
+      - ./infrastructure/kafka/init-topics.sh:/scripts/init-topics.sh:ro
+    entrypoint: ["/bin/sh", "/scripts/init-topics.sh"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks: [bank-network]
+
   account-balance-service:
     build:
       context: https://github.com/bank-dbo/account-balance-service.git#main
@@ -157,6 +174,8 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
+      kafka-topic-init:
+        condition: service_completed_successfully
       authorization-server:
         condition: service_started
     networks: [bank-network]
