@@ -34,6 +34,14 @@ create_topic() {
   fi
 }
 
+create_topic "customer-master-events"
+create_topic "customer-master-events-retry-1000"
+create_topic "customer-master-events-retry-2000"
+create_topic "customer-master-events-retry-4000"
+create_topic "customer-master-events-dlt"
+create_topic "customer-master-events-deserialization-dlt"
+create_topic "profile-events"
+
 create_topic "account-state-updates"
 create_topic "account-state-updates.DLT"
 create_topic "account-state-snapshot-requests"
