@@ -10,9 +10,17 @@ Infrastructure for the Digital Banking project.
 
 Account Balance Service is available on port `8282`. It connects to the `account_balance_db` PostgreSQL database, Kafka at `kafka:9092`, and the Authorization Server JWKS endpoint.
 
-The `kafka-topic-init` one-shot Compose service creates the Account Balance Service topics after Kafka becomes healthy. It is idempotent and must complete successfully before Account Balance Service starts. The snapshot data topic is configured with `cleanup.policy=delete` and `retention.ms=604800000` (7 days). Topic creation settings are maintained in `infrastructure/kafka/init-topics.sh`.
+The `kafka-topic-init` one-shot Compose service creates the Kafka topics for Customer Profile Service and Account Balance Service after Kafka becomes healthy. It is idempotent, validates the partition count and replication factor of existing topics, and must complete successfully before either service starts. The Account Balance snapshot data topic is configured with `cleanup.policy=delete` and `retention.ms=604800000` (7 days). Topic creation settings are maintained in `infrastructure/kafka/init-topics.sh`.
 
-Required topics:
+Required topics for Customer Profile Service:
+
+- `customer-master-events` — incoming ABS master-data events.
+- `customer-master-events-retry-1000`, `customer-master-events-retry-2000`, `customer-master-events-retry-4000` — retry stages configured by `@RetryableTopic`.
+- `customer-master-events-dlt` — business DLT.
+- `customer-master-events-deserialization-dlt` — malformed-message quarantine.
+- `profile-events` — profile domain events.
+
+Required topics for Account Balance Service:
 
 - `account-state-updates` — live ABS events; three partitions.
 - `account-state-updates.DLT` — DLT; same partition count as the live topic (three).
