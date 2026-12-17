@@ -20,7 +20,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: up{job=~"api-gateway|authorization-server|customer-profile-service"} < 1
+              expr: up{job=~"api-gateway|authorization-server|customer-profile-service|account-balance-service"} < 1
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -51,9 +51,9 @@ groups:
               editorMode: code
               expr: |
                 (
-                  sum by (job) (rate(http_server_requests_seconds_count{job=~"api-gateway|authorization-server|customer-profile-service",status=~"5.."}[5m]))
+                  sum by (job) (rate(http_server_requests_seconds_count{job=~"api-gateway|authorization-server|customer-profile-service|account-balance-service",status=~"5.."}[5m]))
                   /
-                  clamp_min(sum by (job) (rate(http_server_requests_seconds_count{job=~"api-gateway|authorization-server|customer-profile-service"}[5m])), 0.1)
+                  clamp_min(sum by (job) (rate(http_server_requests_seconds_count{job=~"api-gateway|authorization-server|customer-profile-service|account-balance-service"}[5m])), 0.1)
                 ) > 0.05
               instant: true
               intervalMs: 1000
@@ -87,7 +87,7 @@ groups:
                 histogram_quantile(
                   0.95,
                   sum by (job, le) (
-                    rate(http_server_requests_seconds_bucket{job=~"api-gateway|authorization-server|customer-profile-service"}[5m])
+                    rate(http_server_requests_seconds_bucket{job=~"api-gateway|authorization-server|customer-profile-service|account-balance-service"}[5m])
                   )
                 ) > bool 1
               instant: true
@@ -103,6 +103,36 @@ groups:
         annotations:
           summary: 'High HTTP p95 latency in {{ $labels.job }}'
           description: 'The p95 HTTP response latency has exceeded 1 second for 5 minutes.'
+
+      - uid: dbo_account_balance_kafka_lag
+        title: Account balance projection Kafka lag is high
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: max by (partition) (account_balance_kafka_consumer_lag{job="account-balance-service"}) > 1000
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+          team: dbo
+          component: account-balance-service
+        annotations:
+          summary: 'Account balance projection lag is high on partition {{ $labels.partition }}'
+          description: 'The active account projection has more than 1000 unprocessed Kafka records on this partition. REST reads are degraded when the configured threshold is exceeded.'
 
       - uid: dbo_postgres_unavailable
         title: DBO PostgreSQL is unavailable
