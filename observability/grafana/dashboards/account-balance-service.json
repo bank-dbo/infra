@@ -61,7 +61,7 @@
       "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
-        { "expr": "account_balance_kafka_consumer_lag_total{job=\"account-balance-service\"}", "refId": "A" }
+        { "expr": "account_balance_kafka_consumer_lag_records{job=\"account-balance-service\"}", "refId": "A" }
       ],
       "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
       "options": {
