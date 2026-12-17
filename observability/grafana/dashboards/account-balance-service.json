@@ -297,7 +297,7 @@
       },
       "targets": [
         {
-          "expr": "account_balance_kafka_consumer_lag_measurement_last_success_timestamp{job=\"account-balance-service\"}",
+          "expr": "account_balance_kafka_consumer_lag_measurement_last_success_timestamp{job=\"account-balance-service\"} * 1000",
           "refId": "A"
         }
       ],
