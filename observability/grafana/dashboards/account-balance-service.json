@@ -84,6 +84,11 @@
           "expr": "account_balance_kafka_consumer_lag{job=\"account-balance-service\"}",
           "refId": "A",
           "legendFormat": "Partition {{partition}}"
+        },
+        {
+          "expr": "account_balance_kafka_consumer_lag_threshold{job=\"account-balance-service\"}",
+          "refId": "B",
+          "legendFormat": "Configured threshold"
         }
       ],
       "fieldConfig": { "defaults": { "unit": "short", "min": 0 }, "overrides": [] },
