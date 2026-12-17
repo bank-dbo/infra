@@ -162,7 +162,7 @@ services:
     networks: [bank-network]
 
   account-balance-service:
-    stop_grace_period: 20s
+    stop_grace_period: 90s
     build:
       context: https://github.com/bank-dbo/account-balance-service.git#main
     container_name: account-balance-service
@@ -180,6 +180,8 @@ services:
       ABS_GRPC_DEADLINE: ${ABS_GRPC_DEADLINE:-2s}
       ABS_GRPC_MAX_CONCURRENT_CALLS: ${ABS_GRPC_MAX_CONCURRENT_CALLS:-3}
       DATABASE_LOCK_TIMEOUT: ${DATABASE_LOCK_TIMEOUT:-2s}
+      ACCOUNT_STATE_KAFKA_CONSUMER_ASSIGNMENT_TIMEOUT: ${ACCOUNT_STATE_KAFKA_CONSUMER_ASSIGNMENT_TIMEOUT:-30s}
+      ACCOUNT_STATE_KAFKA_CONSUMER_STOP_TIMEOUT: ${ACCOUNT_STATE_KAFKA_CONSUMER_STOP_TIMEOUT:-10s}
       MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://tempo:4318/v1/traces
     ports:
       - "8282:8282"
