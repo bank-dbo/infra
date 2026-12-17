@@ -33,6 +33,16 @@ scrape_configs:
           application: customer-profile-service
           environment: local
 
+  - job_name: account-balance-service
+    metrics_path: /actuator/prometheus
+    scrape_interval: 5s
+    static_configs:
+      - targets:
+          - account-balance-service:8282
+        labels:
+          application: account-balance-service
+          environment: local
+
   - job_name: authorization-server
     metrics_path: /actuator/prometheus
     scrape_interval: 15s
