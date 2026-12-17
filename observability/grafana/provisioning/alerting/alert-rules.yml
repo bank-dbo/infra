@@ -118,7 +118,7 @@ groups:
                 type: prometheus
                 uid: prometheus
               editorMode: code
-              expr: max by (partition) (account_balance_kafka_consumer_lag{job="account-balance-service"}) > 1000
+              expr: account_balance_kafka_consumer_lag{job="account-balance-service"} > on(job, instance, topic) group_left account_balance_kafka_consumer_lag_threshold{job="account-balance-service"}
               instant: true
               intervalMs: 1000
               maxDataPoints: 43200
@@ -132,7 +132,7 @@ groups:
           component: account-balance-service
         annotations:
           summary: 'Account balance projection lag is high on partition {{ $labels.partition }}'
-          description: 'The active account projection has more than 1000 unprocessed Kafka records on this partition. REST reads are degraded when the configured threshold is exceeded.'
+          description: 'The active account projection has exceeded its configured per-partition Kafka lag threshold. REST reads are degraded while the lag remains above that threshold.'
 
       - uid: dbo_postgres_unavailable
         title: DBO PostgreSQL is unavailable
