@@ -85,6 +85,35 @@ configure_topic_retention() {
   fi
 }
 
+configure_snapshot_data_topic() {
+  topic="account-state-snapshot-data"
+  retention_ms="$ACCOUNT_STATE_SNAPSHOT_RETENTION_MS"
+  echo "Configuring snapshot data topic: cleanup.policy=delete, retention.ms=${retention_ms}"
+
+  /opt/kafka/bin/kafka-configs.sh \
+    --bootstrap-server "$BOOTSTRAP_SERVER" \
+    --entity-type topics \
+    --entity-name "$topic" \
+    --alter \
+    --add-config "cleanup.policy=delete,retention.ms=$retention_ms"
+
+  config=$(/opt/kafka/bin/kafka-configs.sh \
+    --bootstrap-server "$BOOTSTRAP_SERVER" \
+    --entity-type topics \
+    --entity-name "$topic" \
+    --describe)
+  printf '%s\n' "$config"
+
+  if ! printf '%s\n' "$config" | grep -Eq "cleanup.policy=delete([,[:space:]]|$)"; then
+    echo "Topic $topic must use cleanup.policy=delete." >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "$config" | grep -Eq "retention.ms=$retention_ms([,[:space:]]|$)"; then
+    echo "Topic $topic retention verification failed; expected retention.ms=$retention_ms." >&2
+    exit 1
+  fi
+}
+
 # Customer Profile topics.
 create_topic "customer-master-events"
 create_topic "customer-master-events-retry-1000"
@@ -107,7 +136,7 @@ create_topic "account-state-snapshot-control"
 configure_topic_retention "account-state-updates" "$ACCOUNT_STATE_LIVE_RETENTION_MS"
 configure_topic_retention "account-state-updates.DLT" "$ACCOUNT_STATE_DLT_RETENTION_MS"
 configure_topic_retention "account-state-snapshot-requests" "$ACCOUNT_STATE_SNAPSHOT_REQUEST_RETENTION_MS"
-configure_topic_retention "account-state-snapshot-data" "$ACCOUNT_STATE_SNAPSHOT_RETENTION_MS"
+configure_snapshot_data_topic
 configure_topic_retention "account-state-snapshot-control" "$ACCOUNT_STATE_SNAPSHOT_CONTROL_RETENTION_MS"
 
 echo "Kafka application topics are ready."
