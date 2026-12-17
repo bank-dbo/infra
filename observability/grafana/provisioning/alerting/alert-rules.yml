@@ -163,6 +163,35 @@ groups:
         annotations:
           summary: 'Account balance Kafka lag measurement is unavailable or stale'
           description: 'The service cannot currently verify active projection Kafka lag, or the last successful measurement is older than 30 seconds. Projection health is not changed solely by this monitoring failure.'
+      - uid: dbo_account_balance_kafka_consumer_stalled
+        title: Account balance Kafka consumer is stalled
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: account_balance_kafka_consumer_stalled_partitions{job="account-balance-service"} > 0
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+          team: dbo
+          component: account-balance-service
+        annotations:
+          summary: 'Account balance Kafka consumer is stalled'
+          description: 'At least one active live-topic partition has pending offsets without recent durable progress. Account projection reads are degraded until processing recovers.'
       - uid: dbo_postgres_unavailable
         title: DBO PostgreSQL is unavailable
         condition: A
