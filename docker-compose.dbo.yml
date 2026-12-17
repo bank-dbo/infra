@@ -162,6 +162,7 @@ services:
     networks: [bank-network]
 
   account-balance-service:
+    stop_grace_period: 20s
     build:
       context: https://github.com/bank-dbo/account-balance-service.git#main
     container_name: account-balance-service
