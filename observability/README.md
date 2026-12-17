@@ -51,6 +51,14 @@ Grafana Alerting is provisioned from `observability/grafana/provisioning/alertin
 
 Initially, Prometheus scrapes `customer-profile-service:8281/actuator/prometheus`. Other DBO services should be added after their Actuator/Prometheus endpoints are enabled.
 
+## Correlating requests in Loki
+
+The `DBO — Request correlation` dashboard searches HTTP access logs from API Gateway, Customer Profile Service, and Account Balance Service in one view. Enter the `X-Correlation-Id` value in the dashboard's Correlation ID field to follow one business operation across the services.
+
+API Gateway creates the ID when the incoming request does not contain a valid `X-Correlation-Id`, forwards it to the downstream service, and returns it in the response header. The two servlet services put the received value into Micrometer Baggage. Their logging pattern adds `trace_id`, `span_id`, and `correlation_id` to log lines; Gateway access logs include the same `correlation_id` explicitly.
+
+The dashboard searches parsed log fields, not Loki stream labels, so correlation IDs are not indexed as high-cardinality labels. Loki retention for this local setup is 7 days.
+
 ## Data
 
 The stack uses its own named volumes prefixed with `infra_observability_`, including `infra_observability_tempo_data`. It does not mount or modify PostgreSQL, Redis, or Kafka data volumes.
