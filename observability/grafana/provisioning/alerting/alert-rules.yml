@@ -134,6 +134,35 @@ groups:
           summary: 'Account balance projection lag is high on partition {{ $labels.partition }}'
           description: 'The active account projection has exceeded its configured per-partition Kafka lag threshold. REST reads are degraded while the lag remains above that threshold.'
 
+      - uid: dbo_account_balance_kafka_lag_monitor_unavailable
+        title: Account balance Kafka lag measurement is unavailable or stale
+        condition: A
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange:
+              from: 300
+              to: 0
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: account_balance_kafka_consumer_lag_measurement_available{job="account-balance-service"} == 0 or (time() - account_balance_kafka_consumer_lag_measurement_last_success_timestamp{job="account-balance-service"} > 30)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+          team: dbo
+          component: account-balance-service
+        annotations:
+          summary: 'Account balance Kafka lag measurement is unavailable or stale'
+          description: 'The service cannot currently verify active projection Kafka lag, or the last successful measurement is older than 30 seconds. Projection health is not changed solely by this monitoring failure.'
       - uid: dbo_postgres_unavailable
         title: DBO PostgreSQL is unavailable
         condition: A
